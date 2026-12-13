@@ -1,0 +1,277 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>拾光 · 时间合影</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--ink:#f3f4f6;--mint:#c8fc55;--muted:#a5a9b2;--line:#35373e;color-scheme:dark}
+body{margin:0;background:#18191e;color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;user-select:none}
+main{margin:0 auto;max-width:760px;padding:0 17px 18px}
+svg{display:block;width:18px;height:18px;stroke-width:1.85}
+button,.row,header,.info,.track,.meta,aside,.bottom{display:flex;align-items:center;gap:8px}
+.row,header,.track,.bottom{justify-content:space-between}
+button{padding:0 14px;height:36px;justify-content:center;border-radius:8px;cursor:pointer;border:none;color:#ecedf2;font:540 15px -apple-system,"PingFang SC",sans-serif;background:#2b2d33}
+button:disabled{cursor:default;color:#787983;background:#24262c}
+button:not(:disabled):hover{filter:brightness(1.14)}
+header{height:60px;border-bottom:1px solid var(--line);margin-bottom:12px}
+header strong{font-size:21px;letter-spacing:1px;white-space:nowrap}
+header strong svg{width:29px;height:29px;stroke-width:2;color:var(--mint)}
+em{font:550 12px -apple-system;color:var(--muted);letter-spacing:0.4px}
+#add{font-size:14px;background:transparent;padding:0 7px;color:#d8dbe3}
+#save{color:#182005;background:var(--mint);font-weight:650}
+#save:disabled{background:#32343a;color:#9699a4}
+#drop{width:100%;height:285px;flex-direction:column;gap:13px;background:radial-gradient(ellipse at center,#33392f45,transparent 85%),#1e2025;border:1.5px dashed #676e76;font-size:22px;font-weight:570;margin:18px 0}
+#drop svg{width:48px;height:48px;color:var(--mint);stroke-width:1.45}
+#drop span{font-size:15px;color:#a9abb5;font-weight:400}
+.dragging #drop{border-color:var(--mint);background:#30392a}
+code,#saved,#size,#idx{font:500 13px "SF Mono",monospace;letter-spacing:-.15px}
+#saved{color:var(--mint);font-size:14px}
+#idx{font-size:14px}
+#size{color:var(--muted);font-size:13px}
+#total{color:#d6d8df}
+.meta{color:#bdbfc7;font-size:14px;margin:0 1px 10px;gap:9px}
+#filename{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ededef;font-weight:520}
+#film{position:relative;width:100%;background:#0d0f11;border-radius:5px;overflow:hidden}
+#photo{width:100%;display:block;touch-action:none}
+#indicator{position:absolute;top:10px;left:10px;background:#10151bd9;border-radius:5px;font-size:14px;line-height:28px;padding:0 10px;pointer-events:none}
+#rect{position:absolute;outline:2.2px solid var(--mint);box-shadow:0 0 0 1400px #090d1673;pointer-events:none}
+#rect:after,#rect:before{position:absolute;content:'';width:6px;height:6px;background:#f8ffeb;border-radius:1px;left:-4px;top:-4px}
+#rect:after{left:auto;top:auto;bottom:-4px;right:-4px}
+#read{background:#2a2c32;border-radius:8px;padding:6px 10px;gap:12px;margin-top:8px}
+#readnum{color:var(--mint);display:block;font-size:18px}
+#read #loc{color:#afb4c1;font-size:11px;display:block;white-space:pre}
+#back{background:#41454d;margin-left:auto}
+.track{height:39px;font-size:14px;color:#d8dbe2}
+#undo{background:none;font-size:13px;color:#c7cbd1;padding:2px}
+#movie{position:relative;padding:0 7px;isolation:isolate}
+#strip{display:block;width:100%;height:48px;border-radius:4px}
+#slide{position:absolute;inset:-3px 0;cursor:ew-resize;width:100%;height:54px;opacity:0;margin:0}
+#needle{position:absolute;height:54px;width:6px;top:-3px;margin-left:-3px;box-shadow:0 0 1px 1px #0b0d1055;background:var(--mint);border-radius:4px;pointer-events:none}
+#needle:before{content:"";position:absolute;top:0;left:-4px;border-radius:3px;height:9px;width:14px;background:var(--mint)}
+#actions{margin-top:16px;gap:8px}
+#actions button{flex:1;border-radius:9px;height:41px;white-space:nowrap;padding:0 8px}
+#actions button.active{color:var(--mint);background:#353e27;border:1px solid #738e37}
+#actions #build{color:#171e0c;font-weight:700;background:var(--mint);flex:1.22;font-size:17px}
+#actions:has(#build:not([hidden])) #keep,#actions:has(#build:not([hidden])) #out{display:none}
+.bottom{font-size:13px;color:#979da9;border-top:1px solid var(--line);margin-top:14px;padding:13px 0 0}
+#note{color:#c0c3cd;font-size:14px}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.status i{width:6px;height:6px;border-radius:50%;background:var(--mint)}
+.extra{padding:16px 0;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+select{margin-right:auto;border-radius:7px;border:1px solid #4c5057;padding:4px 8px;background:#23242a}
+@media(max-width:455px){em,#size{display:none}header .row{gap:1px}button{font-size:13px;padding:0 7px}#actions button{font-size:14px}#note{font-size:12px}}
+</style>
+<main>
+<header><strong class="row"><svg  class="lucide lucide-aperture"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <circle cx="12" cy="12" r="10" />  <path d="m14.31 8 5.74 9.94" />  <path d="M9.69 8h11.48" />  <path d="m7.38 12 5.74-9.94" />  <path d="M9.69 16 3.95 6.06" />  <path d="M14.31 16H2.83" />  <path d="m16.62 12-5.74 9.94" /></svg> 拾光 <em>TIME CAMERA</em></strong>
+<div class="row"><button id="add"><svg  class="lucide lucide-folder-open"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></svg> 打开</button><button id="save" disabled><svg  class="lucide lucide-download"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <path d="M12 15V3" />  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />  <path d="m7 10 5 5 5-5" /></svg> 导出照片</button></div></header>
+<input type="file" hidden accept="video/*" id="input">
+<button id="drop"><svg  class="lucide lucide-file-video-camera"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <path d="M4 12V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2" />  <path d="M14 2v5a1 1 0 0 0 1 1h5" />  <path d="m10 17.843 3.033-1.755a.64.64 0 0 1 .967.56v4.704a.65.65 0 0 1-.967.56L10 20.157" />  <rect width="7" height="6" x="3" y="16" rx="1" /></svg>拖入一段视频<span>固定机位拍摄　·　画面中的人要有移动</span></button>
+<section id="unit" hidden>
+<div class="meta"><svg  class="lucide lucide-film"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <rect width="18" height="18" x="3" y="3" rx="2" />  <path d="M7 3v18" />  <path d="M3 7.5h4" />  <path d="M3 12h18" />  <path d="M3 16.5h4" />  <path d="M17 3v18" />  <path d="M17 7.5h4" />  <path d="M17 16.5h4" /></svg><span id="filename"></span><span id="total"></span><span>·</span><span id="size"></span></div>
+<div id="film"><canvas id="photo"></canvas><div id="indicator"></div><div hidden id="rect"></div><svg id="trace" style="position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none"><path id="lasso" stroke="#ccff42" stroke-width="2.5" vector-effect="non-scaling-stroke" fill="#ccff421a" stroke-linejoin="round"/></svg></div>
+<aside id="read" hidden><canvas id="crop" width="96" height="96" style="width:44px;height:44px;border-radius:4px"></canvas><div><strong id="readnum"></strong><code id="loc"></code></div><button id="back"><svg  class="lucide lucide-undo-2"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <path d="M9 14 4 9l5-5" />  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /></svg> 返回照片</button></aside>
+<section id="footer" hidden><div class="track"><span class="info"><svg  class="lucide lucide-gallery-horizontal"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <path d="M2 3v18" />  <rect width="12" height="18" x="6" y="3" rx="2" />  <path d="M22 3v18" /></svg><span id="idx"></span></span><div id="undos" class="row" hidden><code id="saved"></code><button id="undo"><svg  class="lucide lucide-undo-2"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <path d="M9 14 4 9l5-5" />  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" /></svg> 撤回</button></div></div>
+<div id="movie"><div style="position:relative"><canvas width="1136" height="112" id="strip"></canvas><span id="needle"></span></div><input type="range" id="slide" min="0" max="50" value="25" step="1"></div>
+<div class="row" id="actions"><button id="raw"><svg  class="lucide lucide-clapperboard"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <path d="m12.296 3.464 3.02 3.956" />  <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />  <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />  <path d="m6.18 5.276 3.1 3.899" /></svg> 原视频</button><button id="build"><svg  class="lucide lucide-layers"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg> 拼出空镜</button><button id="keep"><svg  class="lucide lucide-lasso"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <path d="M3.704 14.467a10 8 0 1 1 3.115 2.375" />  <path d="M7 22a5 5 0 0 1-2-3.994" />  <circle cx="5" cy="16" r="2" /></svg> 圈选保留</button><button id="out"><svg  class="lucide lucide-image"  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round">  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />  <circle cx="9" cy="9" r="2" />  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg> 查看照片</button></div></section></section>
+<div class="bottom"><span id="note">视频留在这台设备上，断网也能用</span><span class="status"><i></i>本地处理</span></div>
+<div class="extra"><label for="rate">导入采样率</label><select id="rate"><option value="30">30 帧 / 秒</option><option value="24">24 帧 / 秒</option><option value="25">25 帧 / 秒</option><option value="10">10 帧 / 秒</option><option value="5">5 帧 / 秒</option></select>最多等距抽取 65 帧</div>
+</main><script>'use strict'
+const el=s=>document.getElementById(s), cv=el('photo'),g=cv.getContext('2d',{alpha:false,willReadFrequently:true})
+let w,h,F=[],base,flat,srcMap,tags,patches=[],mode,frame,grab,probe,busy=false,objURL,fn='',cols,rows
+const B=24, time=()=>new Promise(r=>requestAnimationFrame(r))
+const two=n=>('0'+n).slice(-2),num=v=>'第 '+two(v+1)+' 帧'
+function note(m){el('note').textContent=m}
+function shade(state){el('indicator').textContent=state}
+function setImage(image){g.putImageData(image,0,0)}
+function onloadFile(file){
+ if(!file||busy)return
+ busy=true
+ loadFilm(file).catch(e=>{note('请换一个浏览器支持的固定机位短视频'); console.log(e);el('drop').hidden=false;el('unit').hidden=true}).finally(()=>{busy=false})
+}
+async function loadFilm(file){
+ const video=document.createElement('video')
+ video.muted=true;video.playsInline=true;video.preload='auto'
+ if(objURL)URL.revokeObjectURL(objURL)
+ video.src=objURL=URL.createObjectURL(file)
+ function done(name){return new Promise((ok,no)=>{video['on'+name]=ok;video.onerror=no})}
+ await done('loadeddata')
+ let k=Math.min(1,1440/video.videoWidth,1120/video.videoHeight)
+ cv.width=w=Math.round(video.videoWidth*k);cv.height=h=Math.round(video.videoHeight*k)
+ fn=file.name.replace(/\.[^.]+$/,'');el('filename').textContent=file.name
+ el('drop').hidden=true;el('unit').hidden=false;el('footer').hidden=true
+ el('film').style.aspectRatio=w+'/'+h
+ F=[];patches=[];flat=base=tags=srcMap=probe=grab=null;mode='raw'
+ const n=Math.max(1,Math.min(65,Math.round(video.duration*Number(el('rate').value))))
+ for(let j=0;j<n;j++){
+   const once=done('seeked');video.currentTime=video.duration*(j+.48)/n;await once
+   g.drawImage(video,0,0,w,h)
+   F.push(g.getImageData(0,0,w,h))
+   note('读取视频帧  '+(j+1)+' / '+n)
+ }
+ el('size').textContent=w+' × '+h
+ el('total').textContent=n+' 帧';el('slide').max=n-1
+ el('footer').hidden=false
+ const strip=el('strip'),s=strip.getContext('2d')
+ for(let j=0;j<8;j++){
+  setImage(F[Math.round((n-1)*(j+.1)/8)])
+  let a=Math.min(w,h*1.24)
+  s.drawImage(cv,(w-a)/2,0,a,h,142*j,0,141,112)
+ }
+ frame=Math.floor(n/2);setMode('raw')
+}
+function middle(arr){
+ let a=0,b=arr.length-1,k=b>>1
+ while(a<b){
+  let l=a,r=b,p=arr[(a+b)>>1]
+  while(l<=r){
+   while(arr[l]<p)l++;while(arr[r]>p)r--
+   if(l<=r){let z=arr[l];arr[l++]=arr[r];arr[r--]=z}
+  }
+  if(k<=r)b=r;else if(k>=l)a=l;else return arr[k]
+ }
+ return arr[k]
+}
+// Select a real source tile, never output a calculated colour.
+async function combine(){
+ if(busy||!F.length)return
+ busy=true;el('build').disabled=true
+ cols=Math.ceil(w/B);rows=Math.ceil(h/B)
+ const total=w*h,L=F.length,samples=F.map(f=>f.data)
+ const Ys=samples.map(rgb=>{
+   let out=new Uint8Array(total)
+   for(let i=0;i<total;i++)out[i]=(rgb[4*i]+2*rgb[4*i+1]+rgb[4*i+2])>>2
+   return out
+ })
+ const med=new Uint8Array(total),buf=new Uint8Array(L)
+ note('比对同一位置的亮度…');await time()
+ for(let i=0;i<total;i++){
+   for(let j=0;j<L;j++)buf[j]=Ys[j][i]
+   med[i]=middle(buf)
+ }
+ base=new ImageData(w,h);srcMap=new Uint8Array(total)
+ for(let r=0;r<rows;r++){
+  for(let s=0;s<cols;s++){
+   let x=s*B,y=r*B,right=Math.min(w,x+B),bottom=Math.min(h,y+B)
+   let best=Infinity,pick=0
+   for(let j=0;j<L;j++){
+    let sum=0,img=Ys[j]
+    for(let v=Math.max(0,y-3);v<Math.min(h,bottom+3);v++){
+     for(let u=Math.max(0,x-3),i=v*w+u;u<Math.min(w,right+3);u++,i++){
+      const d=Math.abs(img[i]-med[i]);sum+=d+0.016*d*d
+     }
+     if(sum>best)break
+    }
+    if(sum<best){pick=j;best=sum}
+   }
+   for(let v=y;v<bottom;v++){
+    const a=v*w+x,b=v*w+right
+    srcMap.fill(pick,a,b);base.data.set(samples[pick].subarray(a*4,b*4),a*4)
+   }
+  }
+  if(r%10===0){note('选取原画面  '+Math.round(100*(r+1)/rows)+'%');await time()}
+ }
+ busy=false;el('build').disabled=false;merge();setMode('out')
+}
+function merge(){
+ flat=new ImageData(new Uint8ClampedArray(base.data),w,h);tags=srcMap.slice()
+ for(const [j,x,y,right,bottom,pts] of patches){
+  // The selection controls the source frame, never the painted pixel values.
+  const mask=document.createElement('canvas')
+  mask.width=w;mask.height=h;const pen=mask.getContext('2d')
+  pen.beginPath();for(let pt of pts)pen.lineTo(...pt)
+  pen.closePath();pen.fill()
+  const alpha=pen.getImageData(0,0,w,h).data
+  const output=new Uint32Array(flat.data.buffer),src=new Uint32Array(F[j].data.buffer)
+  for(let v=y;v<bottom;v++){
+   for(let u=x,i=v*w+x;u<right;u++,i++){
+    if(alpha[4*i+3]>127){tags[i]=j;output[i]=src[i]}
+   }
+  }
+ }
+}
+const showBox=([a,b,c,d])=>{
+ let rect=el('rect')
+ rect.hidden=false
+ Object.assign(rect.style,{left:a/w*100+'%',top:b/h*100+'%',width:(c-a)/w*100+'%',height:(d-b)/h*100+'%'})
+}
+function paint(){
+ el('trace').style.display='none'
+ el('rect').hidden=true
+ const isIn=mode==='keep'||mode==='raw'
+ let j=probe?probe[0]:frame
+ if(isIn||probe)setImage(F[j]);else setImage(flat)
+ el('slide').value=j;el('needle').style.left=(100*j/Math.max(1,F.length-1))+'%'
+ el('idx').textContent=num(j)+' / '+F.length
+ el('saved').textContent=patches.map(p=>two(p[0]+1)).join('  +  ')
+ el('undos').hidden=!patches.length;el('read').hidden=!probe
+ if(probe){
+  const [p,a,b,c,d]=probe
+  showBox([a,b,c,d]);shade('来源  ·  '+num(p))
+  el('loc').textContent='X '+a+'   Y '+b
+  el('readnum').textContent=num(p)
+  let crop=el('crop').getContext('2d')
+  crop.imageSmoothingEnabled=false;crop.drawImage(cv,a,b,c-a,d-b,0,0,96,96)
+  note('原片中框出的部分被用在了成片里')
+ }else if(mode==='out'){
+  shade(patches.length?'合影  ·  '+patches.length+' 处保留':'空镜')
+  note('点照片上的任意位置，查看它来自哪一帧')
+ }else if(mode==='raw'){shade('原片');note(flat?'滑动下方胶片查看原视频':'拖动胶片选帧，或直接拼出空镜')}
+ else if(mode==='keep'){shade('圈选  ·  '+num(j));note('拖动圈出想留下的部分，松手加入照片')}
+}
+function setMode(m){
+ if(!F.length||busy&&m!=='raw')return
+ mode=m;probe=grab=null
+ el('build').hidden=!!flat;el('save').disabled=!flat
+ el('out').disabled=el('keep').disabled=!flat
+ for(let id of ['raw','keep','out'])el(id).classList.toggle('active',id===mode)
+ cv.style.cursor=m==='keep'?'crosshair':m==='out'?'zoom-in':'default'
+ paint()
+}
+function position(e){
+ let r=cv.getBoundingClientRect()
+ return [Math.round(w*Math.max(0,Math.min(1,(e.clientX-r.x)/r.width))),Math.round(h*Math.max(0,Math.min(1,(e.clientY-r.y)/r.height)))]
+}
+cv.onpointerdown=e=>{
+ if(busy||!flat)return
+ if(mode==='out'){
+   if(probe){probe=null;paint();return}
+   let [x,y]=position(e);x=Math.min(w-1,x);y=Math.min(h-1,y)
+   const j=tags[y*w+x]
+   let a=Math.floor(x/B)*B,b=Math.floor(y/B)*B,c=Math.min(a+B,w),d=Math.min(b+B,h)
+   const p=patches.slice().reverse().find(q=>j===q[0]&&x>=q[1]&&x<q[3]&&y>=q[2]&&y<q[4])
+   if(p){a=Math.max(p[1],a);c=Math.min(p[3],c);b=Math.max(p[2],b);d=Math.min(p[4],d)}
+   for(let v=b;v<d;v++)if(tags.subarray(w*v+a,w*v+c).some(t=>t!==j)){a=x;b=y;c=x+1;d=y+1;break}
+   probe=[j,a,b,c,d];paint()
+ }else if(mode==='keep'){grab=[position(e)];cv.setPointerCapture(e.pointerId)}
+}
+cv.onpointermove=e=>{
+ if(!grab)return
+ grab.push(position(e))
+ const t=el('trace');t.setAttribute('viewBox','0 0 '+w+' '+h);t.style.display='block'
+ el('lasso').setAttribute('d','M '+grab.map(x=>x.join(' ')).join(' L ')+' Z')
+}
+cv.onpointerup=e=>{
+ if(!grab)return
+ let points=grab;grab=null
+ const xs=points.map(q=>q[0]),ys=points.map(q=>q[1]),a=Math.min(...xs),b=Math.min(...ys),c=Math.max(...xs),d=Math.max(...ys)
+ if(c-a>4&&d-b>4&&points.length>2){patches.push([frame,a,b,c,d,points]);merge();setMode('out')}else paint()
+}
+cv.onpointercancel=e=>{grab=null;paint()}
+el('slide').oninput=()=>{frame=Number(el('slide').value);setMode(mode==='keep'?'keep':'raw')}
+el('undo').onclick=()=>{if(patches.length){patches.pop();merge();setMode('out')}}
+el('back').onclick=()=>setMode('out')
+el('add').onclick=()=>el('input').click()
+el('drop').onclick=()=>el('input').click()
+el('input').onchange=e=>{onloadFile(e.target.files[0]);e.target.value=''}
+el('build').onclick=combine
+for(let k of ['out','keep','raw'])el(k).onclick=()=>setMode(k)
+el('save').onclick=()=>{
+ if(!flat)return
+ setMode('out')
+ cv.toBlob(b=>{let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn+'_'+(patches.length?'合影':'空镜')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
+}
+window.ondragover=e=>{e.preventDefault();document.body.classList.add('dragging')}
+window.ondragleave=e=>{if(!e.relatedTarget)document.body.classList.remove('dragging')}
+window.ondrop=e=>{e.preventDefault();document.body.classList.remove('dragging');onloadFile(e.dataTransfer.files[0])}
+window.onkeydown=e=>{if(e.key==='Escape'&&flat)setMode('out')}
+</script></html>
